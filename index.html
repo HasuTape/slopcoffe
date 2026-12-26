@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Kawowy tycoon</title>
+<meta name="claude:search" content="Kawowy tycoon: gra mobilna po polsku typu idle arcade / tycoon. Gracz chodzi po fabryce kawy, zabiera kubki z ekspresów, nosi je klientom, zbiera pieniądze, buduje maszyny i zatrudnia pracowników, a potem otwiera fabrykę w kolejnym mieście. Kolorowa, rysowana scena z góry, sterowanie jednym palcem.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#5ec4e8">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#3b1a12;--red:#e0382f;--green:#22a652;--greend:#157a39;--yel:#ffc928;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#5ec4e8;color:var(--ink);font:700 16px/1.35 Nunito,system-ui,sans-serif;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+h1,h2,b,button{font-family:"Baloo 2",Nunito,sans-serif;font-weight:800}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button{border:0;color:inherit;font-size:17px;cursor:pointer;min-height:44px;border-radius:14px;padding:8px 14px;touch-action:manipulation}
+button:focus-visible{outline:3px solid #1b6fe0;outline-offset:2px}
+button:active:not(:disabled){transform:translateY(3px)}
+#hud{position:fixed;inset:0;pointer-events:none;max-width:760px;margin:auto;padding:calc(10px + var(--st)) max(12px,env(safe-area-inset-right,0px)) calc(14px + var(--sb)) max(12px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;justify-content:space-between}
+#hud button{pointer-events:auto}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+#cash{background:#fff;border-radius:18px;padding:5px 16px 5px 8px;display:flex;gap:9px;align-items:center;box-shadow:0 4px 0 #3b1a1240}
+#cash svg{width:38px;height:38px;flex:none}
+#cash b{display:block;font-size:25px;line-height:1.05;white-space:nowrap}
+#cash small{font-size:13px;line-height:1.1;color:var(--greend);display:block;white-space:nowrap}
+#goal{margin-top:9px;background:var(--ink);color:#fff;border-radius:14px;padding:7px 14px 9px;max-width:430px}
+#goal span{display:block;font-size:15px}
+#goal i{display:block;height:7px;border-radius:9px;background:#ffffff38;margin-top:5px;overflow:hidden}
+#goal i u{display:block;height:100%;width:0;background:var(--yel);border-radius:9px}
+.ic{background:#fff;width:48px;height:48px;padding:11px;box-shadow:0 4px 0 #3b1a1240}
+.ic svg{width:26px;height:26px;display:block}
+.big{font-size:20px;min-height:58px;padding:8px 20px;box-shadow:0 5px 0 #0003;position:relative;overflow:hidden}
+#up{background:var(--green);color:#fff;box-shadow:0 5px 0 var(--greend)}
+#up em{position:absolute;right:8px;top:8px;width:13px;height:13px;border-radius:50%;background:var(--yel);border:2px solid #fff}
+#turbo{background:var(--yel);box-shadow:0 5px 0 #c98d00}
+#turbo:disabled{background:#d9cfc6;color:#6b564d;box-shadow:0 5px 0 #a99a90}
+#turbo.on{background:var(--red);color:#fff;box-shadow:0 5px 0 #9c1f18}
+dialog{border:0;padding:0;color:var(--ink);background:#fff;width:min(560px,100%);max-width:100%;border-radius:26px;box-shadow:0 10px 0 #0003}
+dialog::backdrop{background:#2a100a99}
+#shop{margin:auto auto 0;border-radius:26px 26px 0 0;max-height:78%;overflow:hidden}
+#shop[open]{display:flex;flex-direction:column}
+#shop header{background:var(--red);color:#fff;padding:10px 12px 10px 20px;display:flex;justify-content:space-between;align-items:center}
+h2{margin:0;font-size:27px;line-height:1.1}
+#shop header button{background:#fff;color:var(--red)}
+#list{overflow-y:auto;padding:4px 16px calc(14px + var(--sb));overscroll-behavior:contain}
+.u{display:grid;grid-template-columns:48px minmax(0,1fr) 112px;gap:12px;align-items:center;padding:11px 0;border-bottom:2px solid #f3e4da}
+.u svg{width:48px;height:48px}
+.u b{font-size:18px;line-height:1.1;display:block}
+.u small{font-size:14px;line-height:1.25;display:block;color:#7a5445}
+.u button,.go{background:var(--green);color:#fff;box-shadow:0 4px 0 var(--greend);padding:8px 6px}
+.u button:disabled{background:#e4d8cf;color:#775e52;box-shadow:0 4px 0 #c6b5a8}
+#foot{padding:14px 0 0;text-align:center}
+#foot button{background:none;color:#8a2a22;font-size:15px;text-decoration:underline}
+#msg{margin:auto;padding:26px 22px 24px;text-align:center;width:min(380px,calc(100% - 32px))}
+#msg p{margin:10px 0 18px;font-size:17px}
+#msg .bt{display:grid;gap:12px}
+#msg .bt button{font-size:20px;min-height:54px}
+.no{background:#f0e2d8}
+#toast{align-self:center;background:#fff;border-radius:16px;padding:8px 18px;font:800 20px/1.3 "Baloo 2",sans-serif;box-shadow:0 4px 0 #3b1a1240;opacity:0;transition:opacity .25s;text-align:center;margin-bottom:12px}
+@media(max-width:360px){.big{font-size:18px;padding:8px 13px}}
+</style>
+</head>
+<body>
+<h1>Kawowy tycoon</h1>
+<canvas id="cv" aria-label="Fabryka kawy. Steruj palcem, myszą albo strzałkami."></canvas>
+<div id="hud">
+  <div>
+    <div class="row">
+      <div id="cash"><svg viewBox="0 0 40 40"><circle cx="20" cy="21" r="17" fill="#c98d00"/><circle cx="20" cy="19" r="17" fill="#ffc928"/><circle cx="20" cy="19" r="12.500" fill="#ffe07a"/><path d="M15 13h10l-9 12h10M24 16l-1.500 9" stroke="#a36a00" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b id="money">0 zł</b><small id="rate">0 zł/s</small></div></div>
+      <button class="ic" id="snd" aria-label="Dźwięk"></button>
+    </div>
+    <div id="goal"><span id="gt"></span><i><u id="gb"></u></i></div>
+  </div>
+  <div>
+    <div class="row" style="justify-content:center"><div id="toast" role="status"></div></div>
+    <div class="row"><button class="big" id="up">Ulepszenia<em id="dot" hidden></em></button><button class="big" id="turbo">Turbo ×2</button></div>
+  </div>
+</div>
+<dialog id="shop" aria-labelledby="sh"><header><h2 id="sh">Ulepszenia</h2><button id="shx">Zamknij</button></header><div id="list"></div></dialog>
+<dialog id="msg" aria-labelledby="mh"><h2 id="mh"></h2><p id="mp"></p><div class="bt"><button class="go" id="my"></button><button class="no" id="mn"></button></div></dialog>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const cv = $('cv'), g = cv.getContext('2d');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TAU = Math.PI * 2, W = 640;
+const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ---------- Dane gry: tu zmienia się balans ---------- */
+const KEY = 'kawowy-tycoon-1';
+const CITIES = [
+  {n:'Kraków',   wall:'#e0382f', wall2:'#b3241d', fl:'#ffd9a0', fl2:'#fbcb86'},
+  {n:'Gdańsk',   wall:'#1f7fd1', wall2:'#155fa1', fl:'#cfeaf5', fl2:'#b9deee'},
+  {n:'Wrocław',  wall:'#8a45c9', wall2:'#6a2fa1', fl:'#f3d9f2', fl2:'#eac7ea'},
+  {n:'Warszawa', wall:'#12998c', wall2:'#0b746a', fl:'#ffe9b0', fl2:'#fbdc90'},
+  {n:'Rzym',     wall:'#ef7d1a', wall2:'#c05f0b', fl:'#f8ddd0', fl2:'#f1cbb9'},
+  {n:'Nowy Jork',wall:'#37448f', wall2:'#28326d', fl:'#dbe0f3', fl2:'#c9d0ea'}
+];
+// x,y: maszyna; tx,ty: taca z kubkami; ax,ay: miejsce, gdzie staje nosiciel
+const MACH = [
+  {n:'Espresso',   v:5,    c:'#6b3a24', x:320, y:128, tx:320, ty:172, ax:320, ay:205},
+  {n:'Americano',  v:12,   c:'#e0382f', x:150, y:128, tx:150, ty:172, ax:150, ay:205},
+  {n:'Cappuccino', v:28,   c:'#ef8b1a', x:490, y:128, tx:490, ty:172, ax:490, ay:205},
+  {n:'Latte',      v:65,   c:'#f06a9b', x:60,  y:300, tx:116, ty:300, ax:150, ay:305},
+  {n:'Mokka',      v:150,  c:'#8a45c9', x:580, y:300, tx:524, ty:300, ax:490, ay:305},
+  {n:'Cold brew',  v:340,  c:'#1f7fd1', x:60,  y:430, tx:116, ty:430, ax:150, ay:435},
+  {n:'Złota kawa', v:800,  c:'#e5a800', x:580, y:430, tx:524, ty:430, ax:490, ay:435}
+];
+const CNT = [{x:320}, {x:130}, {x:510}], CY = 592;
+const HX = 320, HY = 395;
+const BUILD = [
+  {id:'m0', n:'Ekspres: Espresso', c:10},
+  {id:'w0', n:'Nosiciel', c:70},
+  {id:'m1', n:'Ekspres: Americano', c:160},
+  {id:'k0', n:'Kasjer', c:320},
+  {id:'c1', n:'Druga lada', c:550},
+  {id:'w1', n:'Nosiciel', c:900},
+  {id:'m2', n:'Ekspres: Cappuccino', c:1600},
+  {id:'k1', n:'Kasjer', c:2400},
+  {id:'w2', n:'Nosiciel', c:4200},
+  {id:'m3', n:'Ekspres: Latte', c:8000},
+  {id:'c2', n:'Trzecia lada', c:13000},
+  {id:'k2', n:'Kasjer', c:18000},
+  {id:'w3', n:'Nosiciel', c:28000},
+  {id:'m4', n:'Ekspres: Mokka', c:45000},
+  {id:'w4', n:'Nosiciel', c:80000},
+  {id:'m5', n:'Ekspres: Cold brew', c:140000},
+  {id:'w5', n:'Nosiciel', c:250000},
+  {id:'m6', n:'Ekspres: Złota kawa', c:450000},
+  {id:'city', n:'Nowe miasto', c:1500000}
+];
+const UPS = [
+  {id:'price', n:'Lepsze ziarna', d:'Każda kawa droższa o 15%', c:60,  g:1.62, max:30, i:'bean'},
+  {id:'mach',  n:'Szybsze ekspresy', d:'Kawa parzy się o 12% szybciej', c:80, g:1.65, max:20, i:'gear'},
+  {id:'mkt',   n:'Reklama', d:'Klienci przychodzą o 15% częściej', c:70, g:1.6, max:20, i:'horn'},
+  {id:'cap',   n:'Większa taca', d:'Niesiesz o 1 kubek więcej', c:40, g:1.75, max:15, i:'tray'},
+  {id:'spd',   n:'Szybkie buty', d:'Biegasz o 8% szybciej', c:50, g:1.7, max:12, i:'shoe'},
+  {id:'wcap',  n:'Tace dla załogi', d:'Nosiciele noszą o 1 kubek więcej', c:120, g:1.8, max:12, i:'team'},
+  {id:'wspd',  n:'Trening załogi', d:'Nosiciele biegają o 10% szybciej', c:100, g:1.7, max:15, i:'bolt'}
+];
+const IC = {
+  bean:'<ellipse cx="24" cy="24" rx="11" ry="15" transform="rotate(35 24 24)" fill="#6b3a24"/><path d="M31 13c-3 8-11 10-14 22" stroke="#d9a47c" stroke-width="3" fill="none"/>',
+  gear:'<circle cx="24" cy="24" r="11" fill="none" stroke="#5b6785" stroke-width="7"/><path d="M24 7v6M24 35v6M7 24h6M35 24h6M12 12l4 4M32 32l4 4M36 12l-4 4M16 32l-4 4" stroke="#5b6785" stroke-width="6"/>',
+  horn:'<path d="M10 20h9l17-9v26l-17-9h-9z" fill="#e0382f"/><path d="M14 28h7l2 11h-7z" fill="#9c1f18"/>',
+  tray:'<path d="M6 31h36l-4 6H10z" fill="#5b6785"/><path d="M13 14h10l-2 17h-6zM26 14h10l-2 17h-6z" fill="#fff" stroke="#6b3a24" stroke-width="2.500"/>',
+  shoe:'<path d="M9 16h12l5 9 13 4q3 6-1 6H9z" fill="#1f7fd1"/><path d="M9 32h31v5H9z" fill="#fff" stroke="#155fa1" stroke-width="2"/>',
+  team:'<circle cx="17" cy="17" r="7" fill="#f0b58a"/><circle cx="32" cy="17" r="7" fill="#a8683f"/><path d="M5 38q2-13 12-13t12 13z" fill="#22a652"/><path d="M23 38q1-13 10-13t10 13z" fill="#157a39"/>',
+  bolt:'<path d="M27 6L11 27h11l-3 15 18-23H25z" fill="#ffc928" stroke="#c98d00" stroke-width="2" stroke-linejoin="round"/>'
+};
+
+/* ---------- Stan ---------- */
+let S = fresh();
+function fresh() { return {money:10, total:0, built:[], paid:{}, ups:{}, city:0, rate:0, mute:false, t:Date.now()}; }
+const P = {x:320, y:330, carry:[], ph:0, dir:1, face:1, target:null, mv:false};
+let machines, counters, workers, cust, fx, floats, turboT = 0, turboCd = 0, T = 0, spawnT = 0, earnBuf = 0, rateT = 0, ready = false;
+
+const has = id => S.built.includes(id);
+const lv = id => S.ups[id] || 0;
+const cityMul = () => Math.pow(2.5, S.city), costMul = () => Math.pow(1.6, S.city);
+const haste = () => 1 + Math.min(S.city * .15, 1.5);
+const priceOf = t => MACH[t].v * Math.pow(1.15, lv('price')) * cityMul();
+const buildCost = b => Math.round(b.c * (b.id === 'm0' ? 1 : costMul()));
+const upCost = u => Math.round(u.c * costMul() * Math.pow(u.g, lv(u.id)));
+const capP = () => 3 + lv('cap'), capW = () => 2 + lv('wcap');
+const nextPads = () => { const r = BUILD.filter(b => !has(b.id)); return r[0] && r[0].id === 'm0' ? r.slice(0, 1) : r.filter(b => b.id !== 'city' || r.length === 1).slice(0, 2); };
+
+function padPos(b) {
+  const k = b.id[0], i = +b.id[1];
+  if (b.id === 'city') return [320, 320];
+  if (k === 'm') return [MACH[i].tx, MACH[i].ty + (i < 3 ? 12 : 0)];
+  if (k === 'c') return [CNT[i].x, 520];
+  if (k === 'k') return [CNT[i].x - 62, 500];
+  return [HX, HY];
+}
+function rebuild() {
+  machines = MACH.map((m, i) => ({...m, i, on:has('m' + i), st:0, p:0, pop:1}));
+  counters = CNT.map((c, i) => ({x:c.x, i, on:i === 0 || has('c' + i), stock:[], q:[], pile:0, notes:0, serve:0, kas:has('k' + i), kt:0, pop:1}));
+  workers = [];
+  for (let i = 0; i < 6; i++) if (has('w' + i)) addWorker(i);
+  cust = []; fx = []; floats = []; P.carry = [];
+}
+const HAIR = ['#3b1a12', '#8a4a1e', '#e8b04a', '#20202c', '#c4532a', '#9a9aa8'], SKIN = ['#f7c9a0', '#f0b58a', '#c98a5b', '#8f5a38'];
+function addWorker(i) { workers.push({x:HX + rnd(-20, 20), y:HY, carry:[], ph:rnd(0, 6), face:1, m:null, c:null, wait:0, skin:SKIN[i % 4], hair:HAIR[(i * 5 + 1) % 6], xf:0}); }
+
+/* ---------- Zapis ---------- */
+function snap() { const pile = counters ? counters.reduce((a, c) => a + c.pile, 0) : 0; return {...S, money:S.money + pile, t:Date.now()}; }
+function save() { if (!ready) return; try { localStorage.setItem(KEY, JSON.stringify(snap())); } catch (e) {} }
+function away(sec) {
+  if (sec < 60 || !has('w0') || !has('k0') || !(S.rate > 0)) return;
+  const got = Math.floor(S.rate * .4 * Math.min(sec, 8 * 3600));
+  if (got < 1) return;
+  ask('Witaj z powrotem!', 'Załoga pracowała bez Ciebie i zarobiła ' + fmt(got) + '.', 'Odbierz', null, () => { gain(got, true); snd('cash'); });
+}
+
+/* ---------- Liczby ---------- */
+function fmt(n) {
+  n = Math.floor(n);
+  if (n < 1000) return n + ' zł';
+  const u = ['tys.', 'mln', 'mld', 'bln', 'bld', 'trl', 'trd']; let i = -1;
+  while (n >= 999.95 && i < u.length - 1) { n /= 1000; i++; }
+  return n.toLocaleString('pl-PL', {maximumFractionDigits:n < 100 ? 1 : 0}) + ' ' + u[i] + ' zł';
+}
+
+/* ---------- Dźwięk ---------- */
+let ac = null, lastS = {};
+function snd(k) {
+  if (S.mute || !ac || ac.state !== 'running') return;
+  const now = ac.currentTime; if (now - (lastS[k] || -1) < .05) return; lastS[k] = now;
+  const N = {pick:[[520, 0, .06]], drop:[[380, 0, .06]], cash:[[880, 0, .07], [1320, .06, .12]], pay:[[300 + Math.random() * 60, 0, .04]], build:[[523, 0, .1], [659, .09, .1], [784, .18, .1], [1047, .27, .25]], buy:[[660, 0, .07], [990, .07, .12]]}[k];
+  for (const [f, d, l] of N) {
+    const o = ac.createOscillator(), a = ac.createGain();
+    o.type = 'triangle'; o.frequency.value = f; a.gain.setValueAtTime(.11, now + d); a.gain.exponentialRampToValueAtTime(.001, now + d + l);
+    o.connect(a).connect(ac.destination); o.start(now + d); o.stop(now + d + l + .02);
+  }
+}
+function wake() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume().catch(() => {}); } catch (e) {} }
+
+/* ---------- Logika ---------- */
+function gain(v, quiet) { S.money += v; S.total += v; if (!quiet) earnBuf += v; }
+function fly(x, y, tx, ty, kind, t) { if (fx.length < 70) fx.push({x, y, tx, ty, kind, t:0, d:t || .28}); }
+function float(x, y, s) { if (floats.length < 14) floats.push({x, y, s, t:0}); }
+function walk(o, tx, ty, v, dt) {
+  const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy), s = v * dt;
+  if (d <= s || d < 1) { o.x = tx; o.y = ty; o.mv = false; return true; }
+  o.x += dx / d * s; o.y += dy / d * s; o.ph += dt * v * .085; o.mv = true; if (Math.abs(dx) > 3) o.face = Math.sign(dx); return false;
+}
+function update(dt) {
+  T += dt; const real = dt;
+  if (turboT > 0) { turboT -= real; dt *= 2; if (turboT <= 0) turboCd = 75; } else if (turboCd > 0) turboCd -= real;
+  dt *= haste();
+  // maszyny
+  const per = 1.7 / Math.pow(1.12, lv('mach'));
+  for (const m of machines) {
+    if (m.pop < 1) m.pop = Math.min(1, m.pop + real * 2.5);
+    if (!m.on || m.st >= 10) continue;
+    m.p += dt / per; while (m.p >= 1 && m.st < 10) { m.p--; m.st++; }
+    if (m.st >= 10) m.p = 0;
+  }
+  movePlayer(dt); playerWork(dt);
+  for (const w of workers) work(w, dt);
+  // klienci
+  spawnT -= dt;
+  if (spawnT <= 0 && has('m0')) {
+    spawnT = 1.9 / Math.pow(1.15, lv('mkt')) * rnd(.8, 1.2);
+    const free = counters.filter(c => c.on && c.q.length < 5).sort((a, b) => a.q.length - b.q.length)[0];
+    if (free) {
+      const left = Math.random() < .5, gold = S.total > 200 && Math.random() < .04;
+      const k = {x:left ? -120 : W + 120, y:rnd(850, 875), want:1 + (Math.random() * 3 | 0), paid:0, got:0, ph:0, face:1, c:free, gold, shirt:gold ? '#ffc928' : pick(['#1f7fd1', '#22a652', '#8a45c9', '#ef7d1a', '#f06a9b', '#12998c', '#f4f4f8']), hair:pick(HAIR), skin:pick(SKIN), side:left ? 1 : -1, long:Math.random() < .5};
+      free.q.push(k); cust.push(k);
+    }
+  }
+  for (const c of counters) {
+    if (c.pop < 1) c.pop = Math.min(1, c.pop + real * 2.5);
+    if (!c.on) continue;
+    c.q.forEach((k, i) => { k.at = walkQ(k, c.x, 650 + i * 40, 150, dt); });
+    const k = c.q[0];
+    c.serve -= dt;
+    if (k && k.at && c.serve <= 0 && c.stock.length) {
+      c.serve = c.kas ? .16 : .26;
+      const t = c.stock.shift(); k.paid += priceOf(t); k.want--; k.got = t + 1; fly(c.x, CY - 26, k.x, k.y - 22, t, .18);
+      if (k.want <= 0) {
+        const v = Math.round(k.paid * (k.gold ? 10 : 1)); c.pile += v; c.notes = Math.min(30, c.notes + 2 + (k.gold ? 10 : 0));
+        float(c.x + 66, CY - 40, '+' + fmt(v)); if (k.gold) toast('Złoty klient zapłacił 10 razy więcej!');
+        c.q.shift(); k.out = true; k.tx = Math.random() < .5 ? -140 : W + 140;
+      }
+    }
+    if (c.kas && c.pile > 0 && (c.kt -= dt) <= 0) { c.kt = .8; gain(c.pile); fly(c.x + 66, CY - 14, c.x - 26, CY - 40, 'note'); c.pile = 0; c.notes = 0; }
+  }
+  for (const k of cust) if (k.out) { if (k.y < 845) walk(k, k.x + (k.tx > 0 && k.tx > k.x ? 46 : -46) * (Math.abs(k.x - k.c.x) < 44 ? 1 : 0), k.y + 60, 150, dt); else k.gone = walk(k, k.tx, k.y, 150, dt); }
+  cust = cust.filter(k => !k.gone);
+  for (const f of fx) f.t += real / f.d; fx = fx.filter(f => f.t < 1);
+  for (const f of floats) f.t += real; floats = floats.filter(f => f.t < 1.1);
+  rateT += real; if (rateT >= 2) { S.rate = S.rate * .8 + earnBuf / rateT * .2; if (S.rate < .05) S.rate = 0; earnBuf = 0; rateT = 0; }
+}
+function walkQ(k, x, y, v, dt) { // najpierw wzdłuż chodnika, potem do kolejki
+  if (Math.abs(k.x - x) > 4 && k.y > 840) { walk(k, x, k.y, v, dt); return false; }
+  return walk(k, x, y, v, dt);
+}
+function movePlayer(dt) {
+  let dx = joy.x + (keys.r ? 1 : 0) - (keys.l ? 1 : 0), dy = joy.y + (keys.d ? 1 : 0) - (keys.u ? 1 : 0);
+  const v = 175 * Math.pow(1.08, lv('spd')), l = Math.hypot(dx, dy);
+  if (l > .12) { P.target = null; if (l > 1) { dx /= l; dy /= l; } P.x += dx * v * dt; P.y += dy * v * dt; P.ph += dt * v * .085; P.mv = true; if (Math.abs(dx) > .15) P.face = Math.sign(dx); }
+  else if (P.target) { const ox = P.x, oy = P.y; if (walk(P, P.target.x, P.target.y, v, dt)) P.target = null; fence(); if (P.target && Math.hypot(P.x - ox, P.y - oy) < v * dt * .1) P.target = null; }
+  else P.mv = false;
+  fence();
+}
+function fence() {
+  P.x = clamp(P.x, 34, W - 34); P.y = clamp(P.y, 172, 554);
+  for (const m of machines) if (m.on && m.i > 2) { const l = m.x - 46, r = m.x + 46, t = m.y - 42, b = m.y + 30; if (P.x > l && P.x < r && P.y > t && P.y < b) { const a = [[P.x - l, 0], [r - P.x, 1], [P.y - t, 2], [b - P.y, 3]].filter(q => m.x < 320 ? q[1] !== 0 : q[1] !== 1).sort((p, q) => p[0] - q[0])[0][1]; if (a === 0) P.x = l; if (a === 1) P.x = r; if (a === 2) P.y = t; if (a === 3) P.y = b; } }
+}
+let handT = 0, padT = 0, still = 0;
+function playerWork(dt) {
+  handT -= dt;
+  if (handT <= 0) {
+    for (const m of machines) if (m.on && m.st > 0 && P.carry.length < capP() && Math.hypot(P.x - m.tx, P.y - m.ty) < 52) { m.st--; P.carry.push(m.i); fly(m.tx, m.ty - 14, P.x, P.y - 50, m.i, .15); snd('pick'); handT = .09; break; }
+    if (handT <= 0 && P.carry.length) for (const c of counters) if (c.on && c.stock.length < 24 && Math.hypot(P.x - c.x, P.y - (CY - 44)) < 50) { c.stock.push(P.carry.pop()); fly(P.x, P.y - 50, c.x, CY - 26, c.stock[c.stock.length - 1], .15); snd('drop'); handT = .09; break; }
+  }
+  for (const c of counters) if (c.pile > 0 && Math.hypot(P.x - c.x - 66, P.y - CY + 24) < 48) { gain(c.pile); for (let i = 0; i < Math.min(8, c.notes); i++) fly(c.x + 66 + rnd(-10, 10), CY - 14 - i * 3, P.x, P.y - 30, 'note', .2 + i * .04); c.pile = 0; c.notes = 0; snd('cash'); }
+  // płacenie na polach budowy: trzeba na chwilę stanąć
+  still = P.mv ? 0 : still + dt;
+  if (still > .12) for (const b of nextPads()) {
+    const [x, y] = padPos(b); if (Math.abs(P.x - x) > 44 || Math.abs(P.y - y) > 48) continue;
+    const cost = buildCost(b), left = cost - (S.paid[b.id] || 0), use = Math.min(left, S.money, Math.max(1, cost * dt / .9));
+    if (use > 0) { S.money -= use; S.paid[b.id] = (S.paid[b.id] || 0) + use; padT -= dt; if (padT <= 0) { padT = .06; fly(P.x, P.y - 30, x + rnd(-20, 20), y, 'note', .2); snd('pay'); } }
+    if (cost - (S.paid[b.id] || 0) < .01) { complete(b); }
+    break;
+  }
+}
+function complete(b) {
+  if (b.id === 'city') { S.paid.city = 0; S.money += buildCost(b); P.target = null; P.y += 62; joy.x = joy.y = 0; still = -1; cityDialog(); return; }
+  S.built.push(b.id); delete S.paid[b.id];
+  const k = b.id[0], i = +b.id[1], [x, y] = padPos(b);
+  if (k === 'm') { machines[i].on = true; machines[i].pop = 0; }
+  if (k === 'c') { counters[i].on = true; counters[i].pop = 0; }
+  if (k === 'k') counters[i].kas = true;
+  if (k === 'w') addWorker(i);
+  if (!calm) for (let j = 0; j < 22; j++) fx.push({x, y, tx:x + rnd(-90, 90), ty:y + rnd(-110, 50), kind:'conf', col:pick(['#ffc928', '#e0382f', '#22a652', '#1f7fd1', '#fff']), t:0, d:rnd(.5, .9)});
+  toast(k === 'w' || k === 'k' ? 'Zatrudniono: ' + b.n : 'Zbudowano: ' + b.n.replace('Ekspres: ', '')); snd('build'); still = -.4; save();
+}
+function work(w, dt) {
+  const v = 105 * Math.pow(1.1, lv('wspd')); w.wait -= dt; if (w.wait > 0) { w.mv = false; return; }
+  if (w.c) { // niesie do lady
+    if (!walk(w, w.c.x + 14, CY - 48, v, dt)) return;
+    if (w.carry.length && w.c.stock.length < 24) { w.c.stock.push(w.carry.pop()); w.wait = .08; }
+    else if (w.carry.length) { const o = counters.filter(c => c.on && c.stock.length < 20).sort((a, b) => a.stock.length - b.stock.length)[0]; if (o) w.c = o; else w.wait = .3; }
+    if (!w.carry.length) { w.c = null; w.m = null; }
+    return;
+  }
+  if (!w.m) {
+    let best = null, bs = 0;
+    for (const m of machines) if (m.on) { const res = workers.filter(o => o.m === m && o !== w).length * capW(), a = Math.min(capW(), m.st - res + 1); const s = a * (1 + Math.log(m.v) * .35); if (a > 0 && s > bs) { bs = s; best = m; } }
+    if (!best) { w.wait = .3; return; } w.m = best;
+  }
+  const side = (workers.indexOf(w) % 3 - 1) * 20, sx = w.m.i < 3 ? side : 0, sy = w.m.i < 3 ? 0 : side;
+  if (!walk(w, w.m.ax + sx, w.m.ay + sy, v, dt)) return;
+  if (w.m.st > 0 && w.carry.length < capW()) { w.m.st--; w.carry.push(w.m.i); w.wait = .1; w.xf = 0; return; }
+  if (w.carry.length >= capW() || (w.carry.length && (w.xf += dt) > .7)) { w.c = counters.filter(c => c.on).sort((a, b) => a.stock.length + load(a) - b.stock.length - load(b))[0]; w.xf = 0; }
+  else if (!w.carry.length && (w.xf += dt) > 1.5) { w.m = null; w.xf = 0; }
+}
+const load = c => workers.reduce((a, w) => a + (w.c === c ? w.carry.length : 0), 0);
+
+/* ---------- Rysowanie ---------- */
+let VW = 0, VH = 0, Z = 1, cam = {x:320, y:400}, DPR = 1;
+function size() { DPR = Math.min(2, devicePixelRatio || 1); VW = innerWidth; VH = innerHeight; cv.width = VW * DPR; cv.height = VH * DPR; Z = Math.max(.6, Math.min(VW / 420, VH / 640, 1.7)); }
+function rr(x, y, w, h, r, f) { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = f; g.fill(); }
+function el(x, y, a, b, f) { g.beginPath(); g.ellipse(x, y, a, b, 0, 0, TAU); g.fillStyle = f; g.fill(); }
+function poly(f, ...p) { g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); g.fillStyle = f; g.fill(); }
+function txt(s, x, y, px, f, st) { g.font = '800 ' + px + 'px "Baloo 2",Nunito,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; if (st) { g.lineWidth = px * .28; g.lineJoin = 'round'; g.strokeStyle = st; g.strokeText(s, x, y); } g.fillStyle = f; g.fillText(s, x, y); }
+function cup(x, y, t, s = 1) { // x,y = środek dna
+  const w = 7 * s, h = 15 * s; poly('#fff', x - w, y - h, x + w, y - h, x + w * .72, y, x - w * .72, y);
+  poly('#e2d8d4', x + w * .3, y - h, x + w, y - h, x + w * .72, y, x + w * .25, y);
+  poly(MACH[t].c, x - w * .92, y - h * .7, x + w * .92, y - h * .7, x + w * .8, y - h * .28, x - w * .8, y - h * .28);
+  rr(x - w * 1.12, y - h - 2.5 * s, w * 2.24, 4 * s, 2 * s, '#4a2417');
+}
+function note(x, y) { rr(x - 12, y - 6, 24, 12, 2, '#157a39'); rr(x - 12, y - 8, 24, 12, 2, '#3cc46c'); el(x, y - 2, 3.6, 3.6, '#c9f5d6'); }
+function stack(x, y, a) { const cols = a.length > 9 ? 2 : 1; a.forEach((t, i) => cup(x + (cols > 1 ? (i % 2 ? 8 : -8) : 0), y - (i / cols | 0) * 10, t, .95)); }
+function person(o, c) {
+  const mv = o.mv && !calm, b = mv ? Math.abs(Math.sin(o.ph)) * 4 : 0, s = Math.sin(o.ph) * (mv ? 6 : 0), f = o.face || 1;
+  g.save(); g.translate(o.x, o.y); el(0, 1, 16, 6, '#3b1a1238');
+  rr(-9, -13 - Math.max(0, s) * .7, 8, 13, 4, c.legs || '#37448f'); rr(1, -13 - Math.max(0, -s) * .7, 8, 13, 4, c.legs || '#2c3777');
+  g.translate(0, -b);
+  if (c.long) rr(-13, -54, 26, 28, 10, c.hair);
+  rr(-13, -37, 26, 27, 10, c.shirt); g.save(); g.beginPath(); g.roundRect(-13, -37, 26, 27, 10); g.clip(); g.fillStyle = '#00000020'; g.fillRect(4, -40, 12, 34); if (c.apron) { rr(-8, -30, 16, 24, 4, c.apron); } g.restore();
+  el(0, -46, 13, 13, c.skin);
+  g.save(); g.beginPath(); g.arc(0, -46, 13, 0, TAU); g.clip(); g.fillStyle = '#0000001c'; g.fillRect(6, -60, 10, 30); g.restore();
+  g.beginPath(); g.arc(0, -48, 13.5, Math.PI * 1.02, -.02); g.quadraticCurveTo(4 * f, -53, -13.5, -48); g.fillStyle = c.hair; g.fill();
+  if (c.hat) { rr(-14, -61, 28, 11, 5, c.hat); rr(f > 0 ? 0 : -20, -53, 20, 5, 2.5, c.hat2); }
+  el(-4 + f * 3, -45, 1.9, 2.5, '#2a100a'); el(5 + f * 3 - (f < 0 ? 1 : 0), -45, 1.9, 2.5, '#2a100a');
+  g.beginPath(); g.arc(f * 3 + .5, -41.500, 3.4, .15, Math.PI - .15); g.strokeStyle = '#8a2a22'; g.lineWidth = 1.7; g.stroke();
+  if (o.carry && o.carry.length) { rr(-17, -28, 34, 5, 2.5, '#5b6785'); el(-16, -25, 4.5, 4.5, c.skin); el(16, -25, 4.5, 4.5, c.skin); stack(0, -28, o.carry); }
+  else if (o.got && o.out) { el(12 * f, -26, 4.5, 4.5, c.skin); cup(13 * f, -23, o.got - 1, .9); }
+  else { el(-14, -21 + s * .5, 4.5, 4.5, c.skin); el(14, -21 - s * .5, 4.5, 4.5, c.skin); }
+  g.restore();
+}
+function machine(m) {
+  const wob = m.on && m.st < 10 && !calm ? Math.sin(T * 22 + m.i) * .8 : 0, e = m.pop < 1 ? 1 + Math.sin(m.pop * Math.PI) * .22 : 1;
+  g.save(); g.translate(m.x, m.y); g.scale(e, m.pop < 1 ? .5 + .5 * m.pop + Math.sin(m.pop * Math.PI) * .2 : 1);
+  poly('#3b1a1230', -38, 22, 52, 22, 62, 32, -30, 32);
+  g.translate(wob, 0);
+  // lejek z ziarnami
+  poly('#e8f7ff', -24, -84, 24, -84, 15, -56, -15, -56); poly('#5a2f1d', -20.500, -73, 20.500, -73, 15, -56, -15, -56);
+  for (let i = 0; i < 5; i++) el(-15 + i * 7.5, -73 + i % 2, 5, 3.6, i % 2 ? '#7a452c' : '#5a2f1d');
+  poly('#ffffffa0', -19, -82, -13, -82, -8, -58, -11, -58); rr(-27, -89, 54, 7, 3.5, '#3b2a30');
+  // korpus
+  rr(-38, -58, 76, 84, 12, m.c); g.save(); g.beginPath(); g.roundRect(-38, -58, 76, 84, 12); g.clip(); g.fillStyle = '#0000002b'; g.fillRect(20, -60, 20, 90); g.fillStyle = '#ffffff45'; g.fillRect(-38, -58, 76, 6); g.restore();
+  rr(-27, -46, 38, 17, 5, '#2a1a20'); g.fillStyle = '#7dffa8'; g.fillRect(-23, -40, 30 * (m.st >= 10 ? 1 : m.p), 5);
+  el(25, -38, 7, 7, '#fff'); g.strokeStyle = '#e0382f'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(25, -38); const a = -2.4 + (m.st / 10) * 3; g.lineTo(25 + Math.cos(a) * 5.5, -38 + Math.sin(a) * 5.5); g.stroke();
+  rr(-25, -22, 50, 40, 7, '#2a1a20'); rr(-10, -22, 20, 9, 3, '#aab3c9'); rr(-3, -14, 6, 6, 1, '#7a849e');
+  if (m.st < 10) { cup(0, 15, m.i, .95); g.fillStyle = '#7a452c'; g.fillRect(-1, -8, 2, 9); }
+  g.restore();
+  if (m.on && !calm) for (let i = 0; i < 2; i++) { const p = (T * .5 + i * .5 + m.i * .3) % 1; el(m.x + 30 + Math.sin(p * 5) * 5, m.y - 62 - p * 34, 4 + p * 7, 4 + p * 7, 'rgba(255,255,255,' + (.55 * (1 - p)) + ')'); }
+}
+function tray(m) {
+  const w = m.i < 3 ? 86 : 52, h = m.i < 3 ? 22 : 62; rr(m.tx - w / 2 + 3, m.ty - h / 2 + 5, w, h, 7, '#3b1a1230'); rr(m.tx - w / 2, m.ty - h / 2, w, h, 7, '#7a849e'); rr(m.tx - w / 2 + 3, m.ty - h / 2 + 2, w - 6, h - 7, 5, '#c3cbdd');
+  for (let i = 0; i < m.st; i++) m.i < 3 ? cup(m.tx - 32 + i % 5 * 16, m.ty + 1 + (i / 5 | 0) * 8, m.i, .9) : cup(m.tx - 13 + i % 2 * 26 * .9, m.ty - 14 + (i / 2 | 0) * 9.5, m.i, .85);
+}
+function counter(c) {
+  const e = c.pop < 1 ? 1 + Math.sin(c.pop * Math.PI) * .2 : 1; g.save(); g.translate(c.x, CY); g.scale(e, e);
+  poly('#3b1a1230', -46, 26, 50, 26, 58, 34, -38, 34); rr(-48, -20, 96, 48, 8, '#8a4a26'); g.fillStyle = '#6b3519'; g.fillRect(-48, 18, 96, 6); for (let i = -36; i < 48; i += 18) { g.fillStyle = '#6b3519'; g.fillRect(i, -4, 2.5, 28); }
+  rr(-52, -28, 104, 24, 7, '#fff1dc'); rr(-52, -10, 104, 7, 3.5, '#e5c9a4');
+  c.stock.slice(0, 24).forEach((t, i) => cup(-40 + i % 8 * 11.5, -14 + (i / 8 | 0) * 5 - (i / 8 | 0) * 0, t, .72));
+  g.restore();
+  if (c.stock.length > 9) txt(c.stock.length + '', c.x + 38, CY + 10, 15, '#fff', '#3b1a12');
+  // kasa
+  rr(c.x + 48, CY - 14, 40, 18, 4, '#5b6785'); rr(c.x + 48, CY - 16, 40, 14, 4, '#8d98b5');
+  for (let i = 0; i < c.notes; i++) note(c.x + 58 + (i % 2) * 20, CY - 10 - (i / 2 | 0) * 4);
+}
+function pad(b) {
+  const [x, y] = padPos(b), cost = buildCost(b), paid = S.paid[b.id] || 0, ok = S.money >= cost - paid, pl = ok && !calm ? Math.sin(T * 5) * 2 : 0, city = b.id === 'city';
+  rr(x - 45 - pl, y - 33 - pl, 90 + pl * 2, 66 + pl * 2, 13, ok ? '#157a39' : '#7a5445'); rr(x - 41 - pl, y - 29 - pl, 82 + pl * 2, 58 + pl * 2, 10, ok ? '#4fd07e' : '#fff6ea');
+  g.save(); g.beginPath(); g.roundRect(x - 41, y - 29, 82, 58, 10); g.clip(); g.fillStyle = '#ffc928'; const h = 58 * paid / cost; g.fillRect(x - 44, y + 30 - h, 88, h); g.restore();
+  const k = b.id[0], i = +b.id[1];
+  g.save(); g.translate(x, y - 5);
+  if (city) { rr(-22, -14, 14, 20, 2, '#e0382f'); rr(-6, -20, 13, 26, 2, '#1f7fd1'); rr(9, -11, 14, 17, 2, '#8a45c9'); }
+  else if (k === 'm') { rr(-11, -20, 22, 26, 4, MACH[i].c); rr(-7, -8, 14, 12, 2, '#2a1a20'); cup(0, 4, i, .55); }
+  else if (k === 'c') { rr(-20, -8, 40, 13, 3, '#8a4a26'); rr(-22, -12, 44, 7, 3, '#fff1dc'); cup(0, -10, 0, .6); }
+  else { g.scale(.48, .48); person({x:0, y:12, face:1}, k === 'k' ? KAS : {...NOS, skin:SKIN[0], hair:HAIR[0]}); }
+  g.restore();
+  txt(fmt(Math.ceil(cost - paid)), x, y + 17, 14, '#3b1a12');
+  const nm = b.n.replace('Ekspres: ', ''); txt(nm, x, y - 42, 14, '#fff', '#3b1a12');
+}
+const NOS = {shirt:'#22a652', hat:'#157a39', hat2:'#0d5a29', apron:'#fff1dc'}, KAS = {shirt:'#fff', hat:null, apron:'#1f7fd1', hair:'#c4532a', skin:'#f7c9a0', long:true}, ME = {shirt:'#e0382f', hat:'#e0382f', hat2:'#9c1f18', apron:'#4a2417', skin:'#f7c9a0', hair:'#3b1a12'};
+const seed = i => { const v = Math.sin(i * 91.7) * 1e4; return v - Math.floor(v); };
+function world(x0, y0, x1, y1) {
+  const C = CITIES[S.city % CITIES.length];
+  // niebo i miasto w tle
+  const sky = g.createLinearGradient(0, -420, 0, 0); sky.addColorStop(0, '#5ec4e8'); sky.addColorStop(1, '#d4f3f2'); g.fillStyle = sky; g.fillRect(x0, y0, x1 - x0, 10 - y0);
+  el(560, -230, 34, 34, '#fff3b0');
+  for (let l = 0; l < 2; l++) for (let i = Math.floor(x0 / 74) - 1; i < x1 / 74 + 1; i++) { const h = 90 + seed(i + l * 50 + S.city * 7) * 130 - l * 45, x = i * 74 + l * 34; g.fillStyle = l ? '#74aecb' : '#a5d7e6'; g.fillRect(x, -h, 58, h + 20); g.fillStyle = l ? '#d9f1f2' : '#bfe5ee'; if (l) for (let r = 0; r < 5; r++) for (let q = 0; q < 3; q++) if (seed(i * 9 + r * 3 + q) > .45) g.fillRect(x + 9 + q * 16, -h + 12 + r * 20, 8, 10); }
+  // trawa po bokach
+  g.fillStyle = '#6cc04a'; g.fillRect(x0, 0, x1 - x0, 770);
+  g.fillStyle = '#5fb03f'; for (let y = 0; y < 770; y += 80) g.fillRect(x0, y, x1 - x0, 40);
+  // kominy
+  for (const x of [70, 112]) { rr(x, -120, 26, 100, 3, '#c9553f'); g.fillStyle = '#9f3d2b'; g.fillRect(x + 17, -118, 9, 98); rr(x - 3, -124, 32, 9, 3, '#fff1dc'); if (!calm) for (let i = 0; i < 4; i++) { const p = (T * .22 + i / 4 + x) % 1; el(x + 13 + p * 40, -132 - p * 90, 8 + p * 20, 8 + p * 18, 'rgba(255,255,255,' + .75 * (1 - p) + ')'); } }
+  // podłoga
+  rr(-8, 60, W + 16, 580, 6, C.wall2); g.fillStyle = C.fl; g.fillRect(4, 90, W - 8, 540);
+  g.fillStyle = C.fl2; for (let r = 0; r < 14; r++) for (let q = 0; q < 16; q++) if ((r + q) % 2) g.fillRect(4 + q * 39.5, 90 + r * 39.5, 39.5, Math.min(39.5, 540 - r * 39.5));
+  g.fillStyle = '#3b1a1222'; g.fillRect(4, 90, W - 8, 14);
+  // tylna ściana
+  g.fillStyle = C.wall; g.fillRect(-8, -40, W + 16, 132); g.fillStyle = C.wall2; g.fillRect(-8, 74, W + 16, 18); rr(-16, -50, W + 32, 16, 5, '#fff1dc'); g.fillStyle = '#d8bf9d'; g.fillRect(-16, -38, W + 32, 4);
+  for (const x of [22, 548]) { rr(x, -22, 70, 58, 6, '#fff1dc'); rr(x + 5, -17, 60, 48, 3, '#9fe0f2'); poly('#ffffff88', x + 10, 31, x + 30, -17, x + 42, -17, x + 22, 31); }
+  rr(168, -78, 304, 60, 14, '#3b1a12'); rr(174, -73, 292, 48, 10, '#fff1dc'); txt('Kawownia ' + C.n, 320, -48, C.n.length > 7 ? 27 : 30, C.wall2);
+  // chodnik i ulica
+  g.fillStyle = '#d5d0dd'; g.fillRect(x0, 640, x1 - x0, 270); g.fillStyle = '#c3bdce'; for (let x = Math.floor(x0 / 80) * 80; x < x1; x += 80) g.fillRect(x, 640, 3, 262); for (const y of [725, 812]) g.fillRect(x0, y, x1 - x0, 3);
+  g.fillStyle = '#efecf3'; g.fillRect(x0, 896, x1 - x0, 14); g.fillStyle = '#4b5070'; g.fillRect(x0, 910, x1 - x0, y1 - 910 + 10); g.fillStyle = '#ffe07a'; for (let x = Math.floor(x0 / 90) * 90; x < x1; x += 90) g.fillRect(x, 975, 48, 7);
+  // dywaniki kolejek
+  for (const c of counters) if (c.on) { rr(c.x - 28, 628, 56, 200, 10, C.wall); rr(c.x - 22, 634, 44, 188, 7, C.wall2); }
+}
+function tree(x, y) { el(x + 6, y + 2, 34, 11, '#3b1a1230'); rr(x - 6, y - 40, 12, 42, 4, '#8a4a26'); el(x, y - 66, 36, 38, '#3f9a35'); el(x - 8, y - 76, 26, 26, '#58b946'); }
+function draw() {
+  const vw = VW / Z, vh = VH / Z, top = 118 / Z, bot = 40 / Z;
+  const loX = -24, hiX = W + 24, loY = -60 - top, hiY = 850 + bot;
+  const cx = vw >= hiX - loX ? 320 : clamp(P.x, loX + vw / 2, hiX - vw / 2), cy = vh >= hiY - loY ? (loY + hiY) / 2 : clamp(P.y + 40, loY + vh / 2, hiY - vh / 2);
+  const k = calm ? 1 : .12; cam.x += (cx - cam.x) * k; cam.y += (cy - cam.y) * k;
+  const x0 = cam.x - vw / 2, y0 = cam.y - vh / 2;
+  g.setTransform(DPR * Z, 0, 0, DPR * Z, -x0 * Z * DPR, -y0 * Z * DPR);
+  world(x0 - 2, y0 - 2, x0 + vw + 2, y0 + vh + 2);
+  for (const m of machines) if (m.on) tray(m);
+  const pads = nextPads(); pads.forEach(pad);
+  const L = [];
+  for (const m of machines) if (m.on) L.push([m.y + 26, () => machine(m)]);
+  for (const c of counters) if (c.on) { L.push([CY + 26, () => counter(c)]); if (c.kas) L.push([CY - 40, () => person({x:c.x - 28, y:CY - 26, face:1, ph:0}, KAS)]); }
+  for (const w of workers) L.push([w.y, () => person(w, {...NOS, skin:w.skin, hair:w.hair})]);
+  for (const k of cust) L.push([k.y, () => person(k, k)]);
+  L.push([P.y, () => { g.beginPath(); g.ellipse(P.x, P.y + 1, 23, 10, 0, 0, TAU); g.strokeStyle = '#fff'; g.lineWidth = 3.5; g.stroke(); person(P, ME); }]);
+  for (let i = 0; i < 7; i++) { L.push([110 + i * 95, () => tree(-70 - seed(i) * 60, 110 + i * 95)]); L.push([130 + i * 95, () => tree(W + 74 + seed(i + 9) * 60, 130 + i * 95)]); if (vw > 900) { L.push([90 + i * 95, () => tree(-230 - seed(i + 3) * 90, 90 + i * 95)]); L.push([100 + i * 95, () => tree(W + 240 + seed(i + 5) * 90, 100 + i * 95)]); } }
+  L.sort((a, b) => a[0] - b[0]); for (const l of L) l[1]();
+  // dymki zamówień
+  for (const c of counters) { const k = c.q[0]; if (c.on && k && k.at) { rr(k.x + 14, k.y - 78, 46, 29, 9, k.gold ? '#ffc928' : '#fff'); poly(k.gold ? '#ffc928' : '#fff', k.x + 20, k.y - 53, k.x + 32, k.y - 51, k.x + 14, k.y - 42); cup(k.x + 27, k.y - 55, 0, .95); txt(k.want + '', k.x + 47, k.y - 63, 17, '#3b1a12'); } }
+  if (P.carry.length >= capP()) txt('Pełno!', P.x, P.y - 46 - Math.ceil(P.carry.length / (P.carry.length > 9 ? 2 : 1)) * 10, 15, '#fff', '#e0382f');
+  for (const f of fx) { const e = f.t, x = f.x + (f.tx - f.x) * e, y = f.y + (f.ty - f.y) * e - Math.sin(e * Math.PI) * 26; if (f.kind === 'note') note(x, y); else if (f.kind === 'conf') { g.fillStyle = f.col; g.fillRect(x - 4, y - 4, 8, 6); } else cup(x, y, f.kind, .9); }
+  for (const f of floats) { g.globalAlpha = Math.min(1, 2.2 - f.t * 2); txt(f.s, f.x, f.y - f.t * 34, 18, '#fff', '#157a39'); g.globalAlpha = 1; }
+  // strzałka celu
+  if (goal.p) {
+    const [gx, gy] = goal.p, x = clamp(gx, x0 + 34, x0 + vw - 34), y = clamp(gy - 56, y0 + top + 60, y0 + vh - 100 / Z), off = Math.hypot(x - gx, y - gy + 56) > 12;
+    g.save(); g.translate(x, y); if (off) g.rotate(Math.atan2(gy - y, gx - x) - Math.PI / 2); g.translate(0, calm ? 0 : Math.sin(T * 6) * 6);
+    g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = '#3b1a12'; g.beginPath(); for (const [a, c] of [[-8, -36], [8, -36], [8, -20], [18, -20], [0, 0], [-18, -20], [-8, -20]]) g.lineTo(a, c); g.closePath(); g.stroke(); g.fillStyle = '#ffc928'; g.fill(); g.restore();
+  }
+  // joystick
+  if (joy.on && joy.drag) { g.setTransform(DPR, 0, 0, DPR, 0, 0); el(joy.sx, joy.sy, 52, 52, '#ffffff55'); el(joy.sx + joy.x * 38, joy.sy + joy.y * 38, 24, 24, '#ffffffd0'); }
+}
+
+/* ---------- Cel i interfejs ---------- */
+let goal = {p:null};
+function setGoal() {
+  const pads = nextPads(), b = pads.find(q => S.money >= buildCost(q) - (S.paid[q.id] || 0)) || pads[0], cost = buildCost(b), paid = S.paid[b.id] || 0, ok = S.money >= cost - paid;
+  let s, p = null; const early = !has('w0');
+  const pile = counters.find(c => c.on && !c.kas && c.pile > 0), full = machines.find(m => m.on && m.st > 0);
+  const [px, py] = padPos(b);
+  if (ok) { s = (b.id === 'city' ? 'Otwórz fabrykę w nowym mieście' : 'Stań na zielonym polu: ' + b.n.replace('Ekspres: ', '')); p = [px, py - 6]; }
+  else if (early && P.carry.length && (P.carry.length >= capP() || !full || counters[0].stock.length === 0 && Math.hypot(P.x - 320, P.y - 172) > 60)) { s = 'Zanieś kawę do lady'; p = [320, CY - 14]; }
+  else if (early && pile) { s = 'Zbierz pieniądze'; p = [pile.x + 66, CY - 14]; }
+  else if (early && full) { s = 'Weź kawę z ekspresu'; p = [full.tx, full.ty]; }
+  else s = 'Zbieraj na: ' + b.n.replace('Ekspres: ', '') + ' (' + fmt(cost) + ')';
+  goal = {p, s, f:clamp((S.money + paid) / cost, 0, 1)};
+}
+const put = (e, s) => { if (e.textContent !== s) e.textContent = s; };
+function ui() {
+  setGoal(); put($('money'), fmt(S.money)); put($('rate'), fmt(S.rate) + '/s'); put($('gt'), goal.s); $('gb').style.width = goal.f * 100 + '%';
+  const t = $('turbo'); t.disabled = turboCd > 0 && turboT <= 0; t.classList.toggle('on', turboT > 0);
+  put(t, turboT > 0 ? 'Turbo! ' + Math.ceil(turboT) + ' s' : turboCd > 0 ? 'Turbo za ' + Math.ceil(turboCd) + ' s' : 'Turbo ×2');
+  let any = false;
+  UPS.forEach((u, i) => { const l = lv(u.id), mx = l >= u.max, c = upCost(u), ok = !mx && S.money >= c; any = any || ok; if ($('shop').open) { const e = $('list').children[i]; put(e.querySelector('i'), 'Poziom ' + l); const bt = e.querySelector('button'); put(bt, mx ? 'Maks.' : fmt(c)); bt.disabled = !ok; } });
+  $('dot').hidden = !any;
+}
+$('list').innerHTML = UPS.map(u => `<div class="u"><svg viewBox="0 0 48 48" aria-hidden="true">${IC[u.i]}</svg><div><b>${u.n}</b><small>${u.d}</small><small><i style="font-style:normal;font-weight:900"></i></small></div><button id="u-${u.id}" aria-label="Kup: ${u.n}"></button></div>`).join('') + '<div id="foot"><button id="reset">Zacznij grę od zera</button></div>';
+UPS.forEach(u => $('u-' + u.id).onclick = () => { const c = upCost(u); if (S.money < c || lv(u.id) >= u.max) return; S.money -= c; S.ups[u.id] = lv(u.id) + 1; snd('buy'); ui(); save(); });
+$('up').onclick = () => { $('shop').showModal(); ui(); };
+$('shx').onclick = () => $('shop').close();
+$('shop').onclick = e => { if (e.target === $('shop')) $('shop').close(); };
+$('turbo').onclick = () => { if (turboT <= 0 && turboCd <= 0) { turboT = 20; snd('build'); ui(); } };
+$('reset').onclick = () => { $('shop').close(); ask('Zacząć od zera?', 'Stracisz całą fabrykę, pieniądze i miasta. Tego nie da się cofnąć.', 'Tak, od zera', 'Wróć', () => { const m = S.mute; S = fresh(); S.mute = m; turboT = turboCd = 0; P.x = 320; P.y = 330; rebuild(); save(); }); };
+function sndIcon() { $('snd').innerHTML = '<svg viewBox="0 0 26 26" fill="none" stroke="#3b1a12" stroke-width="2.800" stroke-linecap="round"><path d="M3 10v6h5l6 5V5L8 10z" fill="#3b1a12" stroke-linejoin="round"/>' + (S.mute ? '<path d="M18 10l6 6M24 10l-6 6"/>' : '<path d="M18 9q3 4 0 8M21.500 6q5 7 0 14"/>') + '</svg>'; $('snd').setAttribute('aria-label', S.mute ? 'Włącz dźwięk' : 'Wycisz dźwięk'); }
+$('snd').onclick = () => { S.mute = !S.mute; sndIcon(); save(); };
+let tt = 0; function toast(s) { $('toast').textContent = s; $('toast').style.opacity = 1; clearTimeout(tt); tt = setTimeout(() => $('toast').style.opacity = 0, 1900); }
+let onYes = null, must = false;
+function ask(h, p, y, n, f) { if ($('msg').open) return; if ($('shop').open) $('shop').close(); $('mh').textContent = h; $('mp').textContent = p; $('my').textContent = y; $('mn').textContent = n || ''; $('mn').hidden = !n; $('mn').style.display = n ? '' : 'none'; onYes = f; must = !n; $('msg').showModal(); }
+$('my').onclick = () => { $('msg').close(); const f = onYes; onYes = null; if (f) f(); };
+$('mn').onclick = () => { onYes = null; $('msg').close(); };
+$('msg').oncancel = e => { if (must) e.preventDefault(); else onYes = null; };
+function cityDialog() {
+  const n = CITIES[(S.city + 1) % CITIES.length].n;
+  ask('Kierunek: ' + n + '!', 'Zaczynasz budowę od nowa, ale na stałe zarabiasz 2,5 raza więcej na każdej kawie i wszystko działa coraz szybciej.', 'Otwórz fabrykę', 'Jeszcze nie', () => {
+    S.city++; S.money = 10; S.built = []; S.paid = {}; S.ups = {}; S.rate = 0; turboT = 0; turboCd = 0; P.x = 320; P.y = 330; rebuild(); toast('Witaj w mieście ' + n + '!'); snd('build'); save(); ui();
+  });
+}
+
+/* ---------- Sterowanie ---------- */
+const joy = {on:false, id:0, sx:0, sy:0, x:0, y:0, drag:false}, keys = {};
+cv.addEventListener('pointerdown', e => { wake(); if (joy.on) return; joy.on = true; joy.id = e.pointerId; joy.sx = e.clientX; joy.sy = e.clientY; joy.drag = false; try { cv.setPointerCapture(e.pointerId); } catch (x) {} });
+cv.addEventListener('pointermove', e => {
+  if (!joy.on || e.pointerId !== joy.id) return; let dx = e.clientX - joy.sx, dy = e.clientY - joy.sy; const d = Math.hypot(dx, dy);
+  if (!joy.drag && d < 9) return; joy.drag = true;
+  if (d > 60) { joy.sx += dx / d * (d - 60); joy.sy += dy / d * (d - 60); dx = dx / d * 60; dy = dy / d * 60; }
+  joy.x = clamp(dx / 38, -1, 1); joy.y = clamp(dy / 38, -1, 1); const l = Math.hypot(joy.x, joy.y); if (l > 1) { joy.x /= l; joy.y /= l; }
+});
+function lift(e) { if (!joy.on || e.pointerId !== joy.id) return; if (!joy.drag && e.type === 'pointerup') P.target = {x:clamp((e.clientX - VW / 2) / Z + cam.x, 34, W - 34), y:clamp((e.clientY - VH / 2) / Z + cam.y, 172, 554)}; joy.on = joy.drag = false; joy.x = joy.y = 0; }
+cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift);
+const KM = {ArrowUp:'u', KeyW:'u', ArrowDown:'d', KeyS:'d', ArrowLeft:'l', KeyA:'l', ArrowRight:'r', KeyD:'r'};
+addEventListener('keydown', e => { const k = KM[e.code]; if (k && !document.querySelector('dialog[open]')) { keys[k] = true; e.preventDefault(); wake(); } });
+addEventListener('keyup', e => { const k = KM[e.code]; if (k) keys[k] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('resize', size);
+
+/* ---------- Pętla ---------- */
+let last = 0, uiT = 0, saveT = 0, hid = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;
+  update(dt / 2); update(dt / 2); draw();
+  if ((uiT += dt) > .12) { uiT = 0; ui(); }
+  if ((saveT += dt) > 5) { saveT = 0; save(); }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) { hid = Date.now(); save(); } else if (hid) { away((Date.now() - hid) / 1000); hid = 0; } });
+addEventListener('pagehide', save);
+function start(d) {
+  let s = d && d.save; if (!s) try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  if (s && Array.isArray(s.built) && isFinite(s.money)) S = {...fresh(), ...s};
+  rebuild(); size(); sndIcon(); ready = true; ui(); cam.y = P.y; requestAnimationFrame(t => { last = t; frame(t); });
+  away((Date.now() - S.t) / 1000);
+}
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({save:snap()}));
+if (hot && hot.ready) hot.ready(start); else start(hot && hot.data || {});
+</script>
+</body>
+</html>
